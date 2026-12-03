@@ -39,6 +39,26 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Found Xcode project in: $PROJECT_DIR"
 
+      - name: Correct escaped Swift key path in uploaded project
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("extracted")
+          bad = r"id: \\.self"
+          good = r"id: \.self"
+          changed = 0
+          for source in root.rglob("*.swift"):
+              text = source.read_text(encoding="utf-8")
+              fixed = text.replace(bad, good)
+              if fixed != text:
+                  source.write_text(fixed, encoding="utf-8")
+                  changed += 1
+          print(f"Corrected escaped Swift key path in {changed} file(s)")
+          PY
+
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
 
