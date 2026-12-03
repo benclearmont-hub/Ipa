@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'JITLauncher-GitHub-Actions.zip'
+      - 'JITLauncher-GitHub-Actions-fixed.zip'
       - '.github/workflows/build-ipa.yml'
   workflow_dispatch:
 
@@ -22,7 +22,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP="JITLauncher-GitHub-Actions.zip"
+          ZIP="JITLauncher-GitHub-Actions-fixed.zip"
           if [[ ! -f "$ZIP" ]]; then
             echo "::error::Expected $ZIP at the repository root."
             exit 1
