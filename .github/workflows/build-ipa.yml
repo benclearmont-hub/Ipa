@@ -1,11 +1,11 @@
-# Rebuild requested using the existing JITLauncher-Windows-Simulator-JITLab.zip in the repository.
+# Build from the uploaded simulated Windows/Fake Virus Lab project ZIP.
 name: Build iOS IPA
 
 on:
   push:
     branches: [main]
     paths:
-      - 'JITLauncher-Windows-Simulator-JITLab.zip'
+      - 'JITLauncher-Windows-Simulator-Fake-Virus-Lab.zip'
       - '.github/workflows/build-ipa.yml'
   workflow_dispatch:
 
@@ -23,7 +23,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP="JITLauncher-Windows-Simulator-JITLab.zip"
+          ZIP="JITLauncher-Windows-Simulator-Fake-Virus-Lab.zip"
           if [[ ! -f "$ZIP" ]]; then
             echo "::error::Expected $ZIP at the repository root."
             exit 1
