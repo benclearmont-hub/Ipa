@@ -1,0 +1,83 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'JITLauncher-GitHub-Actions.zip'
+      - '.github/workflows/build-ipa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Extract uploaded project ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="JITLauncher-GitHub-Actions.zip"
+          if [[ ! -f "$ZIP" ]]; then
+            echo "::error::Expected $ZIP at the repository root."
+            exit 1
+          fi
+          mkdir -p extracted
+          ditto -x -k "$ZIP" extracted
+          PROJECT_DIR="$(find extracted -name '*.xcodeproj' -type d -print -quit | xargs -I{} dirname "{}")"
+          if [[ -z "$PROJECT_DIR" ]]; then
+            echo "::error::No .xcodeproj found inside the ZIP."
+            find extracted -maxdepth 4 -type f | head -100
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Found Xcode project in: $PROJECT_DIR"
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+
+      - name: Build unsigned iOS app
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          PROJECT="$(find . -maxdepth 1 -name '*.xcodeproj' -type d -print -quit)"
+          xcodebuild -list -project "$PROJECT"
+          SCHEME="$(xcodebuild -list -json -project "$PROJECT" | /usr/bin/python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["project"]["schemes"][0])')"
+          echo "Building scheme: $SCHEME"
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$(find "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' -type d -print -quit)"
+          if [[ -z "$APP" ]]; then
+            echo "::error::Build succeeded but no .app bundle was found."
+            exit 1
+          fi
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          /usr/bin/zip -qr JITLauncher-unsigned.ipa Payload
+          rm -rf Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JITLauncher-unsigned-IPA
+          path: JITLauncher-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
