@@ -1,3 +1,4 @@
+# Rebuild requested using the existing JITLauncher-Windows-Simulator-JITLab.zip in the repository.
 name: Build iOS IPA
 
 on:
